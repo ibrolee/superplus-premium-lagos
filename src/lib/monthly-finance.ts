@@ -13,7 +13,7 @@ export const FINANCE_START_MONTH = "2026-10";
 export const EXPENSE_CATEGORIES = [
   { value: "internet", label: "Internet" },
   { value: "electricity", label: "Electricity" },
-  { value: "petrol", label: "Petrol" },
+  { value: "petrol", label: "Diesel" },
   { value: "gas", label: "Gas" },
   { value: "membership_cards", label: "Membership cards" },
   { value: "other", label: "Other" },
