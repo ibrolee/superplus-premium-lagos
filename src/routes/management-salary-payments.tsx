@@ -28,7 +28,7 @@ import {
 
 export const Route = createFileRoute("/management-salary-payments")({ component: SalaryPayments });
 type Staff = { id: string; full_name: string; position: string | null; status: string };
-type Setting = { staff_profile_id: string; current_monthly_salary: number; currency: string };
+type Setting = { staff_profile_id: string; current_monthly_salary: number; currency: string; effective_from: string; effective_to: string | null };
 type Payment = {
   gross_salary_amount: number | null;
   salary_advance_deduction: number;
@@ -171,7 +171,7 @@ function SalaryPayments() {
           readAll<Staff>("staff_profiles", "id,full_name,position,status"),
           readAll<Setting>(
             "staff_salary_settings",
-            "staff_profile_id,current_monthly_salary,currency",
+            "staff_profile_id,current_monthly_salary,currency,effective_from,effective_to",
           ),
           readAll<Payment>(
             "staff_salary_records",
@@ -271,7 +271,12 @@ function SalaryPayments() {
               (payment.payroll_kind === null || payment.payroll_kind === "monthly_salary"),
           );
           const record = records[0];
-          const setting = data.settings.find((setting) => setting.staff_profile_id === staff.id);
+          const setting = data.settings.find(
+            (setting) =>
+              setting.staff_profile_id === staff.id &&
+              start >= setting.effective_from &&
+              (setting.effective_to === null || start <= setting.effective_to),
+          );
           const gross = record
             ? grossSalaryFromRecord(record)
             : setting
