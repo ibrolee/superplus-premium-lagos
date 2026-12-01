@@ -260,7 +260,24 @@ function SalaryPayments() {
   const salaryRows = useMemo(
     () =>
       data.staff
-        .filter((staff) => staff.status === "approved" && !excluded(staff))
+        .filter((staff) => {
+          if (staff.status !== "approved" || excluded(staff)) return false;
+          const hasEffectiveSalary = data.settings.some(
+            (setting) =>
+              setting.staff_profile_id === staff.id &&
+              start >= setting.effective_from &&
+              (setting.effective_to === null || start <= setting.effective_to),
+          );
+          const hasMonthlyRecord = data.payments.some(
+            (payment) =>
+              payment.staff_profile_id === staff.id &&
+              payment.pay_period_start === start &&
+              payment.pay_period_end === end &&
+              payment.status !== "cancelled" &&
+              (payment.payroll_kind === null || payment.payroll_kind === "monthly_salary"),
+          );
+          return hasEffectiveSalary || hasMonthlyRecord;
+        })
         .map((staff) => {
           const records = data.payments.filter(
             (payment) =>
