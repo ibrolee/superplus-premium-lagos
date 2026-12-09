@@ -234,8 +234,22 @@ export function MemberDashboardV2({ previewMemberId, readOnly = false }: MemberD
           person = previewPerson as Member | null;
           if (!person) throw new Error("Member profile not found.");
         } else {
-          const { error: linkError } = await supabase.rpc("link_member_account");
-          if (linkError) console.error("Member account linking error:", linkError);
+          const { data: linkResult, error: linkError } = await supabase.rpc("link_member_account");
+          if (linkError) {
+            console.error("Member account linking error:", linkError);
+            throw new Error("Your login was successful, but we couldn't connect it to your gym membership. Please try again. If this continues, contact Super Plus Fitness reception.");
+          }
+
+          const linkStatus = linkResult as
+            | { success?: boolean; linked?: boolean; already_linked?: boolean; reason?: string }
+            | null;
+          if (!linkStatus?.success) {
+            throw new Error(
+              linkStatus?.reason ||
+                "Your login was successful, but no matching gym membership could be connected. Please contact Super Plus Fitness reception.",
+            );
+          }
+
           const { data: linkedPerson, error: memberError } = await supabase
             .from("members")
             .select("*")
@@ -243,7 +257,9 @@ export function MemberDashboardV2({ previewMemberId, readOnly = false }: MemberD
             .maybeSingle();
           if (memberError) throw memberError;
           person = linkedPerson as Member | null;
-          if (!person) throw new Error("Your login was successful, but we could not find a member account connected to this email. Please contact Super Plus Fitness reception.");
+          if (!person) {
+            throw new Error("Your login was successful, but your member profile is still not visible. Please contact Super Plus Fitness reception.");
+          }
         }
         if (!active) return;
         setMember(person as Member);
